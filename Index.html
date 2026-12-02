@@ -1,1 +1,167 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Watch Arcade</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b12;color:white;font-family:Arial;text-align:center}
+header{padding:15px;font-size:22px;font-weight:bold}
+#screen{padding:10px;max-width:420px;margin:auto}
+button,input{border:0;border-radius:12px;padding:12px;margin:4px;font-size:14px}
+button{background:#202b40;color:white}
+button:active{background:#536dfe}
+input{width:85%;background:#182235;color:white}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.app{padding:19px 5px;background:#151e30;border-radius:16px;font-size:15px}
+.app span{display:block;font-size:27px;margin-bottom:8px}
+.panel{background:#151e30;padding:12px;border-radius:16px;margin:8px 0}
+canvas{background:#080b12;border:2px solid #35415a;border-radius:10px;max-width:100%}
+h2{font-size:19px}
+.small{font-size:12px;color:#aab5c9}
+</style>
+</head>
+<body>
+<header> WATCH ARCADE</header>
+<div id="screen">
+<div class="grid" id="menu"></div>
+</div>
+<script>
+const screen=document.getElementById("screen");
+const apps=[
+["2048","🔢",game2048],
+["Snake","🐍",snake],
+["Tetris","🧱",tetris],
+["Orbit","🪐",orbit],
+["Flappy Bird","🐦",flappy],
+["Calculator","🧮",calculator],
+["Stopwatch","⏱️",stopwatch],
+["Mini Store","🛍️",store],
+["Browser","🌐",browser],
+["Video Player","▶️",video]
+];
+function home(){
+screen.innerHTML='<div class="grid" id="menu"></div>';
+apps.forEach(a=>{
+let b=document.createElement("button");
+b.className="app";
+b.innerHTML="<span>"+a[1]+"</span>"+a[0];
+b.onclick=a[2];
+document.getElementById("menu").appendChild(b);
+});
+}
+function back(){home()}
+function page(name,content){
+screen.innerHTML='<button onclick="home()">← HOME</button><h2>'+name+'</h2>'+content;
+}
+
+/* 2048 */
+function game2048(){
+page("2048",'<div class="panel" id="board"></div><p>Use arrow keys or swipe</p><button onclick="game2048()">Restart</button>');
+let cells=Array(16).fill(0);
+function add(){let e=cells.map((v,i)=>v?null:i).filter(v=>v!==null);if(e.length)cells[e[Math.floor(Math.random()*e.length)]]=2}
+function draw(){document.getElementById("board").innerHTML='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px">'+cells.map(v=>'<div style="background:#293750;padding:15px 0;border-radius:8px;font-size:20px">'+(v||"")+'</div>').join("")+'</div>'}
+function move(dir){
+let old=cells.join(",");
+for(let r=0;r<4;r++){
+let ids=Array.from({length:4},(_,i)=>dir==="left"?r*4+i:dir==="right"?r*4+3-i:dir==="up"?i*4+r:(3-i)*4+r);
+let a=ids.map(i=>cells[i]).filter(Boolean);
+for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;a.splice(i+1,1)}
+while(a.length<4)a.push(0);
+ids.forEach((id,i)=>cells[id]=a[i]);
+}
+if(old!==cells.join(","))add();draw();
+}
+add();add();draw();
+document.onkeydown=e=>{if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();move(e.key.slice(5).toLowerCase())}};
+let sx=0,sy=0;
+screen.ontouchstart=e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY};
+screen.ontouchend=e=>{let dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>20)move(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"))};
+}
+
+/* SNAKE */
+function snake(){
+page("Snake",'<canvas id="c" width="240" height="240"></canvas><p>Arrow keys or buttons</p><div><button onclick="snakeDir(0,-1)">↑</button><br><button onclick="snakeDir(-1,0)">←</button><button onclick="snakeDir(0,1)">↓</button><button onclick="snakeDir(1,0)">→</button></div>');
+let c=document.getElementById("c"),ctx=c.getContext("2d"),s=[{x:5,y:5}],d={x:1,y:0},food={x:10,y:10},run=true;
+window.snakeDir=(x,y)=>{if(x!==-d.x||y!==-d.y)d={x,y}};
+document.onkeydown=e=>{if(e.key==="ArrowUp")snakeDir(0,-1);if(e.key==="ArrowDown")snakeDir(0,1);if(e.key==="ArrowLeft")snakeDir(-1,0);if(e.key==="ArrowRight")snakeDir(1,0)};
+let timer=setInterval(()=>{
+if(!document.getElementById("c")){clearInterval(timer);return}
+let h={x:(s[0].x+d.x+12)%12,y:(s[0].y+d.y+12)%12};
+if(s.some(p=>p.x===h.x&&p.y===h.y)){s=[{x:5,y:5}];d={x:1,y:0}}
+s.unshift(h);
+if(h.x===food.x&&h.y===food.y)food={x:Math.floor(Math.random()*12),y:Math.floor(Math.random()*12)};else s.pop();
+ctx.clearRect(0,0,240,240);ctx.fillStyle="lime";s.forEach(p=>ctx.fillRect(p.x*20,p.y*20,18,18));ctx.fillStyle="red";ctx.fillRect(food.x*20,food.y*20,18,18);
+},180);
+}
+
+/* TETRIS */
+function tetris(){
+page("Tetris",'<canvas id="t" width="200" height="300"></canvas><p>← → move · ↓ drop · ↑ rotate</p><button onclick="tMove(-1)">←</button><button onclick="tRotate()">↻</button><button onclick="tMove(1)">→</button><button onclick="tDrop()">↓</button>');
+let c=document.getElementById("t"),x=c.getContext("2d"),W=10,H=15,board=Array.from({length:H},()=>Array(W).fill(0)),shapes=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]]],p={x:3,y:0,s:shapes[0]};
+function draw(){x.clearRect(0,0,200,300);board.forEach((r,y)=>r.forEach((v,a)=>{if(v){x.fillStyle="#4f8cff";x.fillRect(a*20,y*20,19,19)}}));p.s.forEach((r,y)=>r.forEach((v,a)=>{if(v){x.fillStyle="#f4c542";x.fillRect((p.x+a)*20,(p.y+y)*20,19,19)}}))}
+function hit(nx,ny,shape){return shape.some((r,y)=>r.some((v,a)=>v&&(nx+a<0||nx+a>=W||ny+y>=H||(ny+y>=0&&board[ny+y][nx+a]))))}
+function lock(){p.s.forEach((r,y)=>r.forEach((v,a)=>{if(v&&p.y+y>=0)board[p.y+y][p.x+a]=1}));board=board.filter(r=>r.some(v=>!v));while(board.length<H)board.unshift(Array(W).fill(0));p={x:3,y:0,s:shapes[Math.floor(Math.random()*shapes.length)]}}
+window.tMove=n=>{if(!hit(p.x+n,p.y,p.s))p.x+=n;draw()};
+window.tDrop=()=>{if(!hit(p.x,p.y+1,p.s))p.y++;else lock();draw()};
+window.tRotate=()=>{let s=p.s[0].map((_,i)=>p.s.map(r=>r[i]).reverse());if(!hit(p.x,p.y,s))p.s=s;draw()};
+let timer=setInterval(()=>{if(!document.getElementById("t")){clearInterval(timer);return}tDrop()},500);
+document.onkeydown=e=>{if(e.key==="ArrowLeft")tMove(-1);if(e.key==="ArrowRight")tMove(1);if(e.key==="ArrowDown")tDrop();if(e.key==="ArrowUp")tRotate()};
+draw();
+}
+
+/* ORBIT */
+function orbit(){
+page("Orbit",'<canvas id="o" width="240" height="240"></canvas><p>Tap to change direction</p><button onclick="orbitFlip()">Change direction</button>');
+let c=document.getElementById("o"),x=c.getContext("2d"),a=0,dir=1;
+window.orbitFlip=()=>dir*=-1;
+c.onclick=orbitFlip;
+let timer=setInterval(()=>{if(!document.getElementById("o")){clearInterval(timer);return}a+=.06*dir;x.clearRect(0,0,240,240);x.fillStyle="#ffcf4a";x.beginPath();x.arc(120,120,15,0,7);x.fill();x.strokeStyle="#63769a";x.beginPath();x.arc(120,120,65,0,7);x.stroke();x.fillStyle="#59d7ff";x.beginPath();x.arc(120+65*Math.cos(a),120+65*Math.sin(a),9,0,7);x.fill()},30);
+}
+
+/* FLAPPY */
+function flappy(){
+page("Flappy Bird",'<canvas id="f" width="240" height="300"></canvas><p>Tap to fly</p><button onclick="flap()">FLAP</button>');
+let c=document.getElementById("f"),x=c.getContext("2d"),y=140,v=0,pipe=240,g=0;
+window.flap=()=>v=-5;
+c.onclick=flap;
+let timer=setInterval(()=>{if(!document.getElementById("f")){clearInterval(timer);return}v+=.3;y+=v;pipe-=2;if(pipe< -30){pipe=240;g=Math.random()*100+60}x.clearRect(0,0,240,300);x.fillStyle="#60db70";x.fillRect(pipe,0,25,g);x.fillRect(pipe,g+90,25,210);x.fillStyle="#ffdc45";x.beginPath();x.arc(55,y,9,0,7);x.fill();if(y>290||y<0||(pipe<64&&pipe>35&&(y<g||y>g+90))){y=140;v=0;pipe=240}},30);
+}
+
+/* CALCULATOR */
+function calculator(){
+page("Calculator",'<input id="calc" placeholder="Enter calculation"><br><button onclick="calculate()">= Calculate</button><p id="answer"></p>');
+}
+function calculate(){try{let s=document.getElementById("calc").value;if(!/^[0-9+\-*/(). %]+$/.test(s))throw 0;document.getElementById("answer").textContent=Function('"use strict";return ('+s+')')()}catch(e){document.getElementById("answer").textContent="Invalid calculation"}}
+
+/* STOPWATCH */
+function stopwatch(){
+page("Stopwatch",'<h2 id="clock">0.0</h2><button onclick="watchStart()">START</button><button onclick="watchStop()">STOP</button><button onclick="watchReset()">RESET</button>');
+}
+let elapsed=0,start=0,watchTimer=null;
+function watchStart(){if(watchTimer)return;start=Date.now()-elapsed;watchTimer=setInterval(()=>{elapsed=Date.now()-start;let c=document.getElementById("clock");if(c)c.textContent=(elapsed/1000).toFixed(1)},100)}
+function watchStop(){clearInterval(watchTimer);watchTimer=null}
+function watchReset(){watchStop();elapsed=0;let c=document.getElementById("clock");if(c)c.textContent="0.0"}
+
+/* MINI STORE */
+function store(){
+page("Mini Store",'<div class="panel">2048 <button onclick="game2048()">Open</button></div><div class="panel">Snake <button onclick="snake()">Open</button></div><div class="panel">Tetris <button onclick="tetris()">Open</button></div><p class="small">This is a mini launcher. It does not install native watch apps.</p>');
+}
+
+/* BROWSER */
+function browser(){
+page("Browser",'<input id="url" placeholder="Enter website"><button onclick="goWeb()">GO</button><p class="small">Websites may not work on every watch browser</p>');
+}
+function goWeb(){let u=document.getElementById("url").value.trim();if(u&&!u.includes("://"))u="https://"+u;if(u)window.open(u,"_blank")}
+
+/* VIDEO PLAYER */
+function video(){
+page("Video Player",'<input id="videoUrl" placeholder="Paste a video MP4 link"><button onclick="playVideo()">PLAY</button><video id="player" controls playsinline style="width:100%;margin-top:10px"></video><p><button onclick="window.open(\'https://m.youtube.com\',\'_blank\')">Open YouTube</button></p><p class="small">MP4 links only for the built-in player</p>');
+}
+function playVideo(){let u=document.getElementById("videoUrl").value.trim();if(u)document.getElementById("player").src=u}
+home();
+</script>
+</body>
+</html>
